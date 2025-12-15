@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Otter - Freshly Delivered.</title>
+    <!-- Favicon -->
+    <link rel="icon" href="./Untitled design.png" type="image/png">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Using ES Modules for easier access to modern Three.js features if needed, but sticking to global for compatibility in this setup -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        otter: {
+                            dark: '#0f172a',
+                            green: '#22c55e',
+                            light: '#f8fafc'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    animation: {
+                        'float-slow': 'float 8s ease-in-out infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { margin: 0; overflow-x: hidden; background-color: #f8fafc; }
+        
+        /* 3D Canvas Background (Global) */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 1; 
+        }
+
+        /* Glass Cards */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Phone Frame */
+        .phone-container {
+            perspective: 1000px;
+        }
+        .phone-frame {
+            width: 300px;
+            height: 600px;
+            border: 14px solid #1e293b;
+            border-radius: 45px;
+            overflow: hidden;
+            position: relative;
+            background: #000;
+            box-shadow: 
+                0 0 0 2px #334155,
+                0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transform-style: preserve-3d;
+            will-change: transform;
+            transform: rotateY(-15deg) rotateX(5deg);
+            transition: transform 0.1s ease-out;
+        }
+        
+        .phone-notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 28px;
+            background: #1e293b;
+            border-bottom-left-radius: 14px;
+            border-bottom-right-radius: 14px;
+            z-index: 20;
+        }
+
+        .phone-screen-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top;
+        }
+
+        nav {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        #soap-canvas {
+            width: 100%;
+            height: 400px;
+        }
+    </style>
+</head>
+<body class="text-slate-900 font-sans">
+
+    <!-- 3D Background -->
+    <div id="canvas-container"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 border-b border-slate-200/50">
+        <div class="container mx-auto px-6 h-20 flex justify-between items-center">
+            <a href="#" class="h-8 md:h-10 block">
+                <img src=c:\Users\Thilak\Downloads\Untitled design.png alt="Otter" class="h-full object-contain">
+            </a>
+            
+            <div class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
+                <a href="#how-it-works" class="hover:text-otter-green transition-colors">How it Works</a>
+                <a href="#locations" class="hover:text-otter-green transition-colors">Locations</a>
+                <a href="#support" class="hover:text-otter-green transition-colors">Support</a>
+            </div>
+
+            <button class="hidden md:block bg-otter-dark text-white px-6 py-2.5 rounded-full text-sm font-bold hover:bg-slate-800 transition-all hover:scale-105 shadow-lg">
+                Download App
+            </button>
+        </div>
+    </nav>
+
+    <!-- SECTION 1: HERO -->
+    <header class="min-h-screen flex items-center pt-24 pb-12 relative overflow-hidden">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-20">
+                
+                <!-- Text Content -->
+                <div class="w-full lg:w-1/2 z-10 pointer-events-none"> <!-- Pointer events none to let mouse interact with 3D behind text -->
+                    <div class="pointer-events-auto"> <!-- Re-enable for buttons -->
+                        <div class="inline-block px-4 py-2 bg-green-50/80 backdrop-blur-sm text-otter-green text-xs font-bold uppercase tracking-wider rounded-full mb-6 border border-green-100">
+                            Reclaim Your Weekends
+                        </div>
+                        <h1 class="text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.1] mb-8 text-slate-900">
+                            Life,<br>
+                            <span class="text-transparent bg-clip-text bg-gradient-to-r from-otter-green to-teal-500">Reinvented.</span>
+                        </h1>
+                        <p class="text-xl text-slate-600 mb-10 max-w-lg leading-relaxed font-medium">
+                            Tap a button, and your recurring tasks disappear. The smartest way to manage your wardrobe is finally here.
+                        </p>
+                        
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <button class="bg-otter-dark text-white h-14 px-8 rounded-2xl font-bold text-lg shadow-xl shadow-slate-200 hover:shadow-2xl hover:-translate-y-1 transition-all flex items-center justify-center gap-3">
+                                <span>Download for iOS</span>
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.23-3.14-2.47-1.72-2.48-3-7.05-1.25-10.08 0 0 .04-.08.09-.17.86-1.49 2.4-2.45 4.12-2.47 1.29-.02 2.51.87 3.3 87 79 0 2.27-.88 3.2-.84.27.01.53.05.78.11.83.21 2.65.98 3.73 2.56-.06.04-.13.08-.19.12-2.07 1.25-3.41 3.5-3.41 5.92 0 4.73 3.86 7.42 3.93 7.47-.02.08-.04.16-.06.24zM13 3.5c.57-.69.96-1.63.85-2.61-.85.03-1.89.57-2.5 1.32-.55.67-.98 1.58-.88 2.54.95.07 1.93-.51 2.53-1.25z"/></svg>
+                            </button>
+                            <button class="bg-white text-slate-900 border border-slate-200 h-14 px-8 rounded-2xl font-bold text-lg hover:bg-slate-50 transition-all flex items-center justify-center gap-3">
+                                <span>Android</span>
+                                <svg class="w-6 h-6 fill-current text-otter-green" viewBox="0 0 24 24"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997zm-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997zM7.34 3.727l-2.001-3.458c-.197-.34-.635-.458-.976-.26-.341.198-.458.636-.261.977l2.007 3.468c-4.004 1.833-6.11 6.279-6.11 10.274h24.002c0-3.995-2.106-8.441-6.11-10.274l2.006-3.468c.197-.341.08-.779-.26-.977-.34-.198-.779-.08-.976.26l-2.002 3.458c-1.921-.884-4.041-1.393-6.31-1.393-2.268 0-4.388.509-6.309 1.393z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3D Phone Container -->
+                <div class="w-full lg:w-1/2 flex justify-center lg:justify-end phone-container" id="phoneWrapper">
+                    <div class="phone-frame">
+                        <div class="phone-notch"></div>
+                        <img src=c:\Users\Thilak\Downloads\WhatsApp Image 2025-11-21 at 2.46.40 AM.jpeg alt="Otter App Screen" class="phone-screen-img">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- SECTION 2: HOW IT WORKS -->
+    <section id="how-it-works" class="py-24 relative z-10">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-5xl font-extrabold text-slate-900 mb-6">Three Steps to Freedom.</h2>
+                <p class="text-lg text-slate-600 max-w-2xl mx-auto">We've stripped away the complexity. You tap, we handle it, you relax.</p>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- Step 1 -->
+                <div class="glass-panel p-8 rounded-3xl hover:-translate-y-2 transition-transform duration-300">
+                    <div class="w-16 h-16 bg-green-100 rounded-2xl flex items-center justify-center text-3xl mb-6">📱</div>
+                    <h3 class="text-xl font-bold mb-3 text-slate-900">1. Schedule</h3>
+                    <p class="text-slate-600">Select your items and choose a pickup time that fits your life perfectly.</p>
+                </div>
+                <!-- Step 2 -->
+                <div class="glass-panel p-8 rounded-3xl hover:-translate-y-2 transition-transform duration-300">
+                    <div class="w-16 h-16 bg-blue-100 rounded-2xl flex items-center justify-center text-3xl mb-6">🚛</div>
+                    <h3 class="text-xl font-bold mb-3 text-slate-900">2. Pickup</h3>
+                    <p class="text-slate-600">Our valet collects your items right from your doorstep. Contactless available.</p>
+                </div>
+                <!-- Step 3 -->
+                <div class="glass-panel p-8 rounded-3xl hover:-translate-y-2 transition-transform duration-300">
+                    <div class="w-16 h-16 bg-teal-100 rounded-2xl flex items-center justify-center text-3xl mb-6">✨</div>
+                    <h3 class="text-xl font-bold mb-3 text-slate-900">3. Delivery</h3>
+                    <p class="text-slate-600">Get everything back fresh, organized, and ready to use in as little as 24 hours.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 3: MISSION / PROMISE -->
+    <section class="py-24 bg-otter-dark text-white relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-otter-green opacity-20 blur-[120px] rounded-full pointer-events-none"></div>
+
+        <div class="container mx-auto px-6 relative z-10 flex flex-col md:flex-row items-center gap-12">
+            <div class="md:w-1/2">
+                <h2 class="text-4xl md:text-5xl font-extrabold mb-6 leading-tight">
+                    We don't just handle chores. <br>
+                    <span class="text-otter-green">We buy you time.</span>
+                </h2>
+                <p class="text-slate-400 text-lg mb-8 leading-relaxed">
+                    The average person spends 10 hours a month on basic tasks. Otter gives those hours back to you. Spend them on what matters—family, work, or just doing absolutely nothing.
+                </p>
+                <div class="flex gap-8 border-t border-slate-700 pt-8">
+                    <div>
+                        <div class="text-3xl font-bold text-white mb-1">24h</div>
+                        <div class="text-sm text-slate-400 uppercase tracking-wider">Turnaround</div>
+                    </div>
+                    <div>
+                        <div class="text-3xl font-bold text-white mb-1">100%</div>
+                        <div class="text-sm text-slate-400 uppercase tracking-wider">Satisfaction</div>
+                    </div>
+                    <div>
+                        <div class="text-3xl font-bold text-white mb-1">5.0</div>
+                        <div class="text-sm text-slate-400 uppercase tracking-wider">Avg Rating</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 3D LAUNDRY STACK CONTAINER -->
+            <div class="md:w-1/2 flex justify-center">
+                <div id="soap-canvas"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 4: FINAL CTA -->
+    <section class="py-32 relative z-10 text-center">
+        <div class="container mx-auto px-6">
+            <h2 class="text-4xl md:text-6xl font-extrabold text-slate-900 mb-8">Ready to lighten the load?</h2>
+            <p class="text-xl text-slate-600 mb-10">Download Otter today and simplify your week.</p>
+            <button class="bg-otter-green text-white h-16 px-12 rounded-full font-bold text-xl shadow-xl shadow-green-200 hover:bg-green-600 hover:scale-105 transition-all">
+                Get Started Now
+            </button>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-16 relative z-10">
+        <div class="container mx-auto px-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
+                <div class="col-span-2 md:col-span-1">
+                    <img src="./Untitled design.png" alt="Otter" class="h-8 mb-6">
+                    <p class="text-slate-500 text-sm leading-relaxed">The modern solution for busy lives.</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-slate-900 mb-4">Company</h4>
+                    <ul class="space-y-3 text-sm text-slate-500">
+                        <li><a href="#" class="hover:text-otter-green">About Us</a></li>
+                        <li><a href="#" class="hover:text-otter-green">Careers</a></li>
+                        <li><a href="#" class="hover:text-otter-green">Press</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-slate-900 mb-4">Support</h4>
+                    <ul class="space-y-3 text-sm text-slate-500">
+                        <li><a href="#" class="hover:text-otter-green">Help Center</a></li>
+                        <li><a href="#" class="hover:text-otter-green">Pricing</a></li>
+                        <li><a href="#" class="hover:text-otter-green">Contact</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-slate-900 mb-4">Legal</h4>
+                    <ul class="space-y-3 text-sm text-slate-500">
+                        <li><a href="#" class="hover:text-otter-green">Privacy Policy</a></li>
+                        <li><a href="#" class="hover:text-otter-green">Terms of Service</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-slate-100 pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-slate-400">
+                <div>&copy; 2024 Otter Technologies Inc. All rights reserved.</div>
+                <div class="flex gap-4 mt-4 md:mt-0">
+                    <a href="#" class="hover:text-otter-green">Twitter</a>
+                    <a href="#" class="hover:text-otter-green">Instagram</a>
+                    <a href="#" class="hover:text-otter-green">LinkedIn</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- LOGIC: AMBIENT GRADIENT SHADER & 3D LAUNDRY STACK -->
+    <script>
+        // --- 1. GLOBAL BACKGROUND ANIMATION: AMBIENT LIQUID GRADIENT ---
+        const bgScene = new THREE.Scene();
+        
+        const bgCamera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const bgRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        bgRenderer.setSize(window.innerWidth, window.innerHeight);
+        bgRenderer.setPixelRatio(window.devicePixelRatio);
+        document.getElementById('canvas-container').appendChild(bgRenderer.domElement);
+
+        // --- CUSTOM SHADER MATERIAL (AMBIENT LIQUID) ---
+        // A full-screen plane that renders a smooth, evolving noise gradient
+        const planeGeometry = new THREE.PlaneGeometry(2, 2); // Full screen quad logic
+        
+        const gradientMaterial = new THREE.ShaderMaterial({
+            uniforms: {
+                uTime: { value: 0.0 },
+                uColor1: { value: new THREE.Color(0xf8fafc) }, // Slate 50 (Base)
+                uColor2: { value: new THREE.Color(0xe0f2fe) }, // Light Blue
+                uColor3: { value: new THREE.Color(0xdcfce7) }, // Light Green
+                uMouse: { value: new THREE.Vector2(0.5, 0.5) }
+            },
+            vertexShader: `
+                varying vec2 vUv;
+                void main() {
+                    vUv = uv;
+                    gl_Position = vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform float uTime;
+                uniform vec3 uColor1;
+                uniform vec3 uColor2;
+                uniform vec3 uColor3;
+                uniform vec2 uMouse;
+                varying vec2 vUv;
+
+                // Simplex Noise (Simplified)
+                vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+                vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+                vec3 permute(vec3 x) { return mod289(((x * 34.0) + 1.0) * x); }
+
+                float snoise(vec2 v) {
+                    const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+                    vec2 i  = floor(v + dot(v, C.yy));
+                    vec2 x0 = v - i + dot(i, C.xx);
+                    vec2 i1;
+                    i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+                    vec4 x12 = x0.xyxy + C.xxzz;
+                    x12.xy -= i1;
+                    i = mod289(i);
+                    vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+                    vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+                    m = m*m ;
+                    m = m*m ;
+                    vec3 x = 2.0 * fract(p * C.www) - 1.0;
+                    vec3 h = abs(x) - 0.5;
+                    vec3 ox = floor(x + 0.5);
+                    vec3 a0 = x - ox;
+                    m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+                    vec3 g;
+                    g.x  = a0.x  * x0.x  + h.x  * x0.y;
+                    g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+                    return 130.0 * dot(m, g);
+                }
+
+                void main() {
+                    // Domain Warping for Liquid Feel
+                    vec2 st = vUv;
+                    
+                    // Slow movement
+                    float t = uTime * 0.1;
+                    
+                    // Mouse influence
+                    st += (uMouse - 0.5) * 0.1;
+
+                    float n1 = snoise(st * 3.0 + t);
+                    float n2 = snoise(st * 6.0 - t * 0.5 + n1); // Warping
+
+                    // Mix Colors based on noise
+                    vec3 color = mix(uColor1, uColor2, smoothstep(-0.5, 0.5, n1));
+                    color = mix(color, uColor3, smoothstep(0.0, 0.8, n2));
+
+                    // Add subtle grain
+                    float grain = fract(sin(dot(vUv.xy, vec2(12.9898,78.233))) * 43758.5453);
+                    color += (grain - 0.5) * 0.03;
+
+                    gl_FragColor = vec4(color, 1.0);
+                }
+            `,
+            depthWrite: false,
+            depthTest: false
+        });
+
+        const bgPlane = new THREE.Mesh(planeGeometry, gradientMaterial);
+        bgScene.add(bgPlane);
+
+        // --- AMBIENT PARTICLES (FAST FLASHING SQUARES) ---
+        const particlesGeo = new THREE.BufferGeometry();
+        const particlesCount = 120;
+        const posArray = new Float32Array(particlesCount * 3);
+        const randomArray = new Float32Array(particlesCount); // For phase offset
+
+        for(let i=0; i<particlesCount * 3; i+=3) {
+            posArray[i] = (Math.random() - 0.5) * 40; // Spread X
+            posArray[i+1] = (Math.random() - 0.5) * 40; // Spread Y
+            posArray[i+2] = (Math.random() - 0.5) * 20; // Spread Z
+            randomArray[i/3] = Math.random() * Math.PI * 2;
+        }
+        
+        particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        particlesGeo.setAttribute('aPhase', new THREE.BufferAttribute(randomArray, 1));
+
+        const particlesMat = new THREE.PointsMaterial({
+            size: 0.25, // Slightly larger squares
+            color: 0x64748b, // Slate 500
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+
+        const particlesMesh = new THREE.Points(particlesGeo, particlesMat);
+        // Create a separate scene or group for 3D objects on top of the fullscreen quad
+        const objectGroup = new THREE.Group();
+        objectGroup.add(particlesMesh);
+        bgScene.add(objectGroup);
+
+        
+        // REFACTOR: Use Large Plane instead of Screen Quad for compatibility with particles in same scene
+        bgPlane.geometry = new THREE.PlaneGeometry(50, 50);
+        bgPlane.material.vertexShader = `
+            varying vec2 vUv;
+            void main() {
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `;
+        bgPlane.position.z = -10; // Behind particles
+        bgPlane.scale.set(1, 1, 1);
+
+        bgCamera.position.set(0, 0, 5);
+
+        // Interaction
+        const phone = document.querySelector('.phone-frame');
+        let mouseX = 0;
+        let mouseY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+            if(phone) phone.style.transform = `rotateY(${mouseX * 15}deg) rotateX(${mouseY * -15}deg)`;
+            
+            // Pass smoothed mouse to shader
+            gradientMaterial.uniforms.uMouse.value.x = (mouseX + 1) / 2; // 0 to 1
+            gradientMaterial.uniforms.uMouse.value.y = (mouseY + 1) / 2;
+        });
+
+        // ANIMATION LOOP
+        let time = 0;
+        function animateBg() {
+            requestAnimationFrame(animateBg);
+            time += 0.02; // Faster global time
+
+            // Update Shader
+            gradientMaterial.uniforms.uTime.value = time;
+
+            // Animate Particles (FAST & FLASHING)
+            const positions = particlesGeo.attributes.position.array;
+            const phases = particlesGeo.attributes.aPhase.array;
+            
+            // Flash effect
+            particlesMat.opacity = 0.4 + Math.abs(Math.sin(time * 10)) * 0.6; // Rapid flash
+
+            for(let i=0; i<particlesCount; i++) {
+                let i3 = i * 3;
+                // Move significantly faster
+                positions[i3 + 1] += Math.sin(time * 2 + phases[i]) * 0.05; // Fast Y float
+                positions[i3] += Math.cos(time * 1.5 + phases[i]) * 0.05; // Fast X drift
+                
+                // Wrap around to keep them in view
+                if(positions[i3] > 20) positions[i3] = -20;
+                if(positions[i3] < -20) positions[i3] = 20;
+                if(positions[i3+1] > 20) positions[i3+1] = -20;
+                if(positions[i3+1] < -20) positions[i3+1] = 20;
+            }
+            particlesGeo.attributes.position.needsUpdate = true;
+
+            bgRenderer.render(bgScene, bgCamera);
+        }
+
+        animateBg();
+
+        window.addEventListener('resize', () => {
+            bgCamera.aspect = window.innerWidth / window.innerHeight;
+            bgCamera.updateProjectionMatrix();
+            bgRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- 2. LAUNDRY STACK SECTION (UNCHANGED) ---
+        const soapContainer = document.getElementById('soap-canvas');
+        const soapScene = new THREE.Scene();
+        const soapCamera = new THREE.PerspectiveCamera(45, soapContainer.clientWidth / soapContainer.clientHeight, 0.1, 100);
+        soapCamera.position.z = 15;
+        const soapRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        soapRenderer.setSize(soapContainer.clientWidth, soapContainer.clientHeight);
+        soapContainer.appendChild(soapRenderer.domElement);
+
+        const sAmbient = new THREE.AmbientLight(0xffffff, 0.5);
+        soapScene.add(sAmbient);
+        const sSpot = new THREE.SpotLight(0xffffff, 1);
+        sSpot.position.set(5, 10, 5);
+        soapScene.add(sSpot);
+
+        const ringGeo = new THREE.TorusGeometry(3.5, 0.05, 16, 100);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        soapScene.add(ring);
+
+        const stackGroup = new THREE.Group();
+        const shirtGeo = new THREE.BoxGeometry(2.5, 0.4, 2);
+        
+        const mat1 = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.1 });
+        const shirt1 = new THREE.Mesh(shirtGeo, mat1);
+        shirt1.position.y = -0.5;
+        stackGroup.add(shirt1);
+
+        const mat2 = new THREE.MeshPhysicalMaterial({ color: 0x22c55e, roughness: 0.5, metalness: 0.1 });
+        const shirt2 = new THREE.Mesh(shirtGeo, mat2);
+        shirt2.position.y = 0;
+        shirt2.rotation.y = 0.1;
+        stackGroup.add(shirt2);
+
+        const mat3 = new THREE.MeshPhysicalMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.1 });
+        const shirt3 = new THREE.Mesh(shirtGeo, mat3);
+        shirt3.position.y = 0.5;
+        shirt3.rotation.y = -0.05;
+        stackGroup.add(shirt3);
+
+        stackGroup.rotation.x = 0.3;
+        stackGroup.rotation.y = 0.5;
+        soapScene.add(stackGroup);
+
+        const sparklesStack = [];
+        const bubbleGeo = new THREE.SphereGeometry(0.1, 8, 8);
+        const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 });
+        
+        for(let i=0; i<15; i++) {
+            const b = new THREE.Mesh(bubbleGeo, bubbleMat);
+            b.position.set((Math.random()-0.5)*4, (Math.random()-0.5)*4, (Math.random()-0.5)*3);
+            soapScene.add(b);
+            sparklesStack.push({ mesh: b, speedY: 0.01 + Math.random()*0.02, wobble: Math.random()*Math.PI });
+        }
+
+        function animateScene() {
+            requestAnimationFrame(animateScene);
+            ring.rotation.z -= 0.015; // Faster ring
+            ring.rotation.x = Math.sin(Date.now()*0.003)*0.2;
+            
+            // Faster stack bobbing
+            stackGroup.position.y = Math.sin(Date.now()*0.005)*0.3;
+            stackGroup.rotation.y += 0.01; // Faster rotation
+
+            sparklesStack.forEach(p => {
+                p.mesh.position.y += p.speedY;
+                p.mesh.position.x += Math.sin(Date.now()*0.003 + p.wobble)*0.005;
+                if(p.mesh.position.y > 3) {
+                    p.mesh.position.y = -3;
+                    p.mesh.position.x = (Math.random()-0.5)*4;
+                }
+            });
+            soapRenderer.render(soapScene, soapCamera);
+        }
+        animateScene();
+
+        window.addEventListener('resize', () => {
+            if(soapContainer) {
+                soapCamera.aspect = soapContainer.clientWidth / soapContainer.clientHeight;
+                soapCamera.updateProjectionMatrix();
+                soapRenderer.setSize(soapContainer.clientWidth, soapContainer.clientHeight);
+            }
+        });
+    </script>
+</body>
+</html>
